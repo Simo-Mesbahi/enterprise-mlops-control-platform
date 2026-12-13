@@ -5,6 +5,8 @@ A reproducible ML lifecycle for industrial applications, from a versioned datase
 | Surface | Purpose |
 | --- | --- |
 | [Public demo](https://enterprise-mlops-control-platform.pages.dev) | Recorded Airflow/MLflow evidence and inference using the exported champion |
+| [Verified pre-release](https://github.com/Simo-Mesbahi/enterprise-mlops-control-platform/releases/tag/v0.1.0) | Tagged source and verification workflow |
+| [Research and release evidence](evidence/README.md) | Artifacts, measured results, and deployment verification |
 | [Architecture](docs/ARCHITECTURE.md) | Training, serving, evidence, data flow, and scaling boundaries |
 | [Roadmap](docs/ROADMAP.md) | Implementation, remaining work, blockers, and verification by phase |
 | [Operations](docs/OPERATIONS.md) | Run locally, inspect evidence, authorize release, and restore service |

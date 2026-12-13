@@ -1,0 +1,13 @@
+{
+  "prometheus_target_up": 1,
+  "series": [
+    {
+      "metric": "mlops_predictions_total",
+      "value": "1"
+    }
+  ],
+  "grafana_version": "12.4.3",
+  "grafana_storage": "ok",
+  "grafana_dashboard_panels": 4,
+  "grafana_datasource_query": "success"
+}
