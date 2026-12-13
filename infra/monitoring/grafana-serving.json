@@ -1,0 +1,13 @@
+{
+  "title": "Enterprise MLOps · Inference",
+  "uid": "mlops-serving",
+  "schemaVersion": 39,
+  "time": {"from": "now-30m", "to": "now"},
+  "refresh": "30s",
+  "panels": [
+    {"id": 1, "type": "timeseries", "title": "Predictions per second", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}, "datasource": {"type": "prometheus", "uid": "mlops-prometheus"}, "targets": [{"refId": "A", "expr": "sum by (route) (rate(mlops_predictions_total[5m]))"}]},
+    {"id": 2, "type": "timeseries", "title": "Inference p95 (seconds)", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0}, "datasource": {"type": "prometheus", "uid": "mlops-prometheus"}, "targets": [{"refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(mlops_inference_seconds_bucket[5m])))"}]},
+    {"id": 3, "type": "timeseries", "title": "Inference errors per second", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}, "datasource": {"type": "prometheus", "uid": "mlops-prometheus"}, "targets": [{"refId": "A", "expr": "sum by (cause) (rate(mlops_inference_errors_total[5m]))"}]},
+    {"id": 4, "type": "timeseries", "title": "Resident memory (bytes)", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}, "datasource": {"type": "prometheus", "uid": "mlops-prometheus"}, "targets": [{"refId": "A", "expr": "process_resident_memory_bytes{job=\"mlops\"}"}]}
+  ]
+}

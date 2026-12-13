@@ -1,0 +1,137 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "model_id": {
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
+      "title": "Model Id",
+      "type": "string"
+    },
+    "model_version": {
+      "exclusiveMinimum": 0,
+      "title": "Model Version",
+      "type": "integer"
+    },
+    "project": {
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
+      "title": "Project",
+      "type": "string"
+    },
+    "task": {
+      "enum": [
+        "forecasting",
+        "classification",
+        "regression",
+        "clustering",
+        "optimization"
+      ],
+      "title": "Task",
+      "type": "string"
+    },
+    "dataset_version": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Dataset Version",
+      "type": "string"
+    },
+    "git_commit": {
+      "pattern": "^[a-f0-9]{40}$",
+      "title": "Git Commit",
+      "type": "string"
+    },
+    "feature_schema_version": {
+      "maxLength": 80,
+      "minLength": 3,
+      "title": "Feature Schema Version",
+      "type": "string"
+    },
+    "artifact_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Artifact Sha256",
+      "type": "string"
+    },
+    "artifact_format": {
+      "maxLength": 80,
+      "minLength": 3,
+      "title": "Artifact Format",
+      "type": "string"
+    },
+    "training_timestamp": {
+      "format": "date-time",
+      "title": "Training Timestamp",
+      "type": "string"
+    },
+    "evaluation_protocol": {
+      "maxLength": 120,
+      "minLength": 3,
+      "title": "Evaluation Protocol",
+      "type": "string"
+    },
+    "metrics": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "maxProperties": 60,
+      "minProperties": 1,
+      "title": "Metrics",
+      "type": "object"
+    },
+    "approval_status": {
+      "enum": [
+        "candidate",
+        "validated",
+        "approved",
+        "rejected",
+        "archived"
+      ],
+      "title": "Approval Status",
+      "type": "string"
+    },
+    "deployment_status": {
+      "enum": [
+        "undeployed",
+        "shadow",
+        "canary",
+        "deployed",
+        "rolled_back"
+      ],
+      "title": "Deployment Status",
+      "type": "string"
+    },
+    "mlflow_run_id": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mlflow Run Id"
+    }
+  },
+  "required": [
+    "contract_version",
+    "model_id",
+    "model_version",
+    "project",
+    "task",
+    "dataset_version",
+    "git_commit",
+    "feature_schema_version",
+    "artifact_sha256",
+    "artifact_format",
+    "training_timestamp",
+    "evaluation_protocol",
+    "metrics",
+    "approval_status",
+    "deployment_status"
+  ],
+  "title": "ModelExchange",
+  "type": "object"
+}

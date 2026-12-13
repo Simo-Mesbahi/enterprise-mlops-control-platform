@@ -1,0 +1,22 @@
+replicas: 2
+image: "mlops-serving:local"
+pullPolicy: IfNotPresent
+snapshotConfigMap: mlops-snapshot
+artifactFiles: []
+credentialsSecret: mlops-serving-principals
+releaseMarker: initial
+servicePort: 8000
+requestsPerMinute: "600"
+resources:
+  requests: { cpu: 100m, memory: 72Mi }
+  limits: { cpu: 500m, memory: 192Mi }
+ingress:
+  enabled: false
+  className: nginx
+  host: mlops.internal.example
+  tlsSecret: mlops-serving-tls
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 4
+  cpuUtilization: 70

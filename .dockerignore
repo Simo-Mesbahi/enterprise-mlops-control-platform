@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!mlops/
+!mlops/**
+!requirements-serving.txt
+!requirements-control.txt
+!dags/
+!dags/**
+!data/
+!data/WPU1017.csv

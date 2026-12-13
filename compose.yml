@@ -1,0 +1,78 @@
+name: enterprise-mlops
+services:
+  serving:
+    build:
+      context: .
+      target: serving
+    environment:
+      MLOPS_CREDENTIALS_FILE: /run/secrets/mlops_principals
+      MLOPS_READONLY: "1"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./.runtime/snapshot:/srv/state:ro
+    secrets: [mlops_principals]
+    read_only: true
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  control:
+    profiles: [control]
+    build:
+      context: .
+      target: control
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - control_state:/srv/state
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  tracking:
+    profiles: [control]
+    build:
+      context: .
+      target: control
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", "sqlite:////srv/state/tracking.sqlite3", "--artifacts-destination", "/srv/state/tracking-artifacts"]
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - control_state:/srv/state
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.10.0@sha256:4a61322ac1103a0e3aea2a61ef1718422a48fa046441f299d71e660a3bc71ae9
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/monitoring/rules.yml:/etc/prometheus/rules.yml:ro
+    secrets: [mlops_metrics_token]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:12.4.3@sha256:2e986801428cd689c2358605289c90ab37d2b39e24808874971f54c99bcdc412
+    environment:
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_password
+    ports:
+      - "127.0.0.1:3000:3000"
+    secrets: [grafana_password]
+    volumes:
+      - ./infra/monitoring/grafana-source.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+      - ./infra/monitoring/grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/mlops.yml:ro
+      - ./infra/monitoring/grafana-serving.json:/etc/mlops-dashboards/serving.json:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  control_state:
+
+secrets:
+  mlops_principals:
+    file: ./.runtime/principals.json
+  mlops_metrics_token:
+    file: ./.runtime/metrics.token
+  grafana_password:
+    file: ./.runtime/grafana.password

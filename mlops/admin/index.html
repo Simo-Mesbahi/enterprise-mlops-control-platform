@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MLOps Administration</title>
+  <link rel="stylesheet" href="/admin/style.css">
+  <script type="module" src="/admin/app.js"></script>
+</head>
+<body>
+  <main>
+    <h1>MLOps administration</h1>
+    <form id="session">
+      <label>Service token <input type="password" id="token" autocomplete="off" required minlength="32" maxlength="128"></label>
+      <button>Connect</button><button type="button" id="disconnect">Disconnect</button>
+    </form>
+    <p id="status" role="status">Sign in with a scoped service token.</p>
+    <section id="workspace" hidden>
+      <h2>Registry and deployment</h2>
+      <button type="button" id="refresh">Refresh registry</button>
+      <button type="button" id="audit">Load audit trail</button>
+      <pre id="details"></pre>
+      <h2>Release decision</h2>
+      <form id="decision">
+        <label>Model <input name="model" value="steel-mill-ppi-forecast" pattern="[a-z0-9][a-z0-9_-]{0,62}" required></label>
+        <label>Action
+          <select name="action"><option>approve</option><option>deploy</option><option>rollback</option><option>archive</option></select>
+        </label>
+        <label>Version / rollback generation <input name="target" type="number" step="1" min="1" required></label>
+        <label>Deployment mode
+          <select name="strategy"><option>direct</option><option>shadow</option><option>canary</option></select>
+        </label>
+        <label>Canary percent <input name="percent" type="number" step="1" min="0" max="50" value="0"></label>
+        <label>Reason <textarea name="reason" minlength="3" maxlength="500" required></textarea></label>
+        <button>Submit decision</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,17 @@
+groups:
+  - name: inference
+    rules:
+      - alert: ServingMetricsUnavailable
+        expr: up{job="mlops"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Inference metrics scrape has failed consistently.
+      - alert: ElevatedInferenceLatency
+        expr: histogram_quantile(0.95, sum by (le) (rate(mlops_inference_seconds_bucket[5m]))) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Rolling p95 inference service latency exceeds 200 milliseconds.

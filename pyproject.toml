@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "enterprise-mlops-control-platform"
+version = "0.1.0"
+description = "Reproducible ML training, governed deployment, inference and monitoring."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.141,<1",
+  "pydantic>=2.13,<3",
+  "prometheus-client>=0.25,<1",
+  "uvicorn>=0.46,<1",
+]
+
+[project.optional-dependencies]
+training = [
+  "mlflow>=3.18,<4",
+  "numpy>=2.3,<3",
+  "pandas>=2.3,<3",
+  "pyarrow>=24,<27",
+  "scikit-learn>=1.8,<2",
+  "scipy>=1.17,<2",
+  "evidently==0.7.23",
+  "sqlalchemy>=2.0,<2.1",
+]
+orchestration = ["apache-airflow==3.4.1", "apache-airflow-providers-postgres>=6,<8"]
+test = ["httpx>=0.28,<1", "mypy>=2,<3", "psutil>=7,<8", "pytest>=9,<10", "ruff>=0.16,<1"]
+
+[tool.setuptools.packages.find]
+include = ["mlops*"]
+
+[tool.setuptools.package-data]
+mlops = ["admin/*.html", "admin/*.css", "admin/*.js"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+ignore_missing_imports = true

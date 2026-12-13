@@ -1,0 +1,85 @@
+{
+  "$defs": {
+    "ForecastInput": {
+      "additionalProperties": false,
+      "properties": {
+        "month": {
+          "description": "Month of the latest available observation, first day",
+          "format": "date",
+          "title": "Month",
+          "type": "string"
+        },
+        "latest": {
+          "maximum": 5000,
+          "minimum": 0.1,
+          "title": "Latest",
+          "type": "number"
+        },
+        "lag_1": {
+          "maximum": 5000,
+          "minimum": 0.1,
+          "title": "Lag 1",
+          "type": "number"
+        },
+        "lag_2": {
+          "maximum": 5000,
+          "minimum": 0.1,
+          "title": "Lag 2",
+          "type": "number"
+        },
+        "lag_3": {
+          "maximum": 5000,
+          "minimum": 0.1,
+          "title": "Lag 3",
+          "type": "number"
+        },
+        "lag_12": {
+          "maximum": 5000,
+          "minimum": 0.1,
+          "title": "Lag 12",
+          "type": "number"
+        }
+      },
+      "required": [
+        "month",
+        "latest",
+        "lag_1",
+        "lag_2",
+        "lag_3",
+        "lag_12"
+      ],
+      "title": "ForecastInput",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "observations": {
+      "items": {
+        "$ref": "#/$defs/ForecastInput"
+      },
+      "maxItems": 64,
+      "minItems": 1,
+      "title": "Observations",
+      "type": "array"
+    },
+    "version": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Version"
+    }
+  },
+  "required": [
+    "observations"
+  ],
+  "title": "PredictRequest",
+  "type": "object"
+}

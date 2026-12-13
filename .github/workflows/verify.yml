@@ -1,0 +1,123 @@
+name: Verify MLOps release
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-mlops-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      MLFLOW_ENABLE_TELEMETRY: "false"
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: "0.13.13"
+          enable-cache: true
+      - name: Locked install and static checks
+        run: |
+          uv sync --frozen --extra orchestration --extra training --extra test
+          uv run --no-sync ruff check mlops dags scripts tests
+          uv run --no-sync ruff format --check mlops dags scripts tests
+          uv run --no-sync mypy mlops
+          uv run --no-sync pytest -q
+      - name: Run actual Airflow, MLflow, drift, retraining and rollback
+        run: |
+          uv run --no-sync python scripts/prove.py --root .runtime/ci/control --evidence .runtime/ci/evidence --snapshot .runtime/ci/snapshot --commit "$GITHUB_SHA"
+      - name: Scan Python dependencies
+        run: |
+          uvx --from pip-audit==2.10.1 pip-audit --disable-pip --no-deps --progress-spinner off -r requirements-serving.txt
+          uvx --from pip-audit==2.10.1 pip-audit --disable-pip --no-deps --progress-spinner off -r requirements-control.txt
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: "1.14.3"
+          terraform_wrapper: false
+      - name: Terraform and Helm static checks
+        run: |
+          terraform -chdir=infra/azure fmt -check
+          terraform -chdir=infra/azure init -backend=false -input=false -lockfile=readonly
+          terraform -chdir=infra/azure validate
+          helm lint infra/helm/mlops-serving
+          helm template mlops infra/helm/mlops-serving > .runtime/ci/rendered.yaml
+      - name: Build and verify serving container
+        run: |
+          python scripts/container_smoke.py --principals .runtime/ci/principals.json --token-file .runtime/ci/viewer.token
+          chmod o+rx .runtime/ci/snapshot .runtime/ci/snapshot/artifacts
+          chmod o+r .runtime/ci/snapshot/catalog.sqlite3 .runtime/ci/snapshot/artifacts/*.json
+          docker compose config --quiet
+          docker build --target serving -t mlops-serving:ci .
+          docker run --detach --name mlops-docker-smoke -p 127.0.0.1:18080:8000 \
+            --cap-drop=ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp \
+            --mount "type=bind,source=$PWD/.runtime/ci/snapshot,target=/srv/state,readonly" \
+            --mount "type=bind,source=$PWD/.runtime/ci/principals.json,target=/run/secrets/principals.json,readonly" \
+            -e MLOPS_CREDENTIALS_FILE=/run/secrets/principals.json -e MLOPS_READONLY=1 mlops-serving:ci
+          for attempt in $(seq 1 25); do
+            if curl -fsS http://127.0.0.1:18080/readyz >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          python scripts/container_smoke.py --evidence .runtime/ci/evidence/release.json \
+            --token-file .runtime/ci/viewer.token --url http://127.0.0.1:18080 | tee .runtime/ci/evidence/docker-smoke.json
+      - name: Scan serving image
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        with:
+          image-ref: mlops-serving:ci
+          format: table
+          exit-code: "1"
+          severity: CRITICAL
+      - uses: helm/kind-action@ef37e7f390d99f746eb8b610417061a60e82a6cc
+        with:
+          cluster_name: mlops-ci
+      - name: Serve the approved model on Kubernetes and test a rolling update and rollback
+        run: |
+          kind load docker-image mlops-serving:ci --name mlops-ci
+          bash scripts/verify_kubernetes.sh .runtime/ci mlops-serving:ci
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build and test the public interface
+        run: |
+          npm ci --prefix web
+          npm audit --prefix web --audit-level high
+          npm run build --prefix web
+          uv run --no-sync python scripts/package_demo.py --evidence .runtime/ci/evidence --output .runtime/ci/demo/worker.mjs
+          uv pip install playwright==1.62.0
+          uv run --no-sync playwright install --with-deps chromium
+          node scripts/preview_worker.mjs .runtime/ci/demo/worker.mjs 4173 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/healthz >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          uv run --no-sync python scripts/browser_smoke.py --url http://127.0.0.1:4173 --screenshots .runtime/ci/evidence/screenshots
+      - name: Upload verification artifacts
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: mlops-verified-evidence
+          retention-days: 10
+          path: |
+            .runtime/ci/evidence/
+            .runtime/ci/control/airflow-*.log
+          include-hidden-files: true
+          if-no-files-found: warn
