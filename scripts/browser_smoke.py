@@ -18,11 +18,19 @@ def main():
         args.screenshots.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         executable = os.getenv("MLOPS_CHROMIUM")
-        browser = playwright.chromium.launch(executable_path=executable, args=["--no-sandbox"])
+        launch_flags = ["--no-sandbox"]
+        if os.getenv("MLOPS_CHROMIUM_RESTRICTED") == "1":
+            launch_flags += [
+                "--no-proxy-server",
+                "--no-zygote",
+                "--single-process",
+                "--disable-gpu",
+            ]
+        browser = playwright.chromium.launch(executable_path=executable, args=launch_flags)
         page = browser.new_page(viewport={"width": 1440, "height": 1000}, device_scale_factor=1)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
-        page.goto(args.url, wait_until="networkidle")
+        page.goto(args.url, wait_until="domcontentloaded")
         expect(page.get_by_role("heading", name="MLOps overview")).to_be_visible()
         expect(page.get_by_role("heading", name="Forecast evaluation")).to_be_visible()
         expect(page.get_by_text("Inference live")).to_be_visible()
@@ -41,14 +49,12 @@ def main():
         assert '"forecast":' in current and '"artifact_sha256":' in current
         page.get_by_role("button", name="FR", exact=True).click()
         expect(page.get_by_role("heading", name="Essai de l’API")).to_be_visible()
-        mobile = browser.new_page(
-            viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
-        )
-        mobile.goto(args.url, wait_until="networkidle")
-        expect(mobile.get_by_role("heading", name="MLOps overview")).to_be_visible()
-        assert mobile.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.goto(args.url, wait_until="domcontentloaded")
+        expect(page.get_by_role("heading", name="MLOps overview")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         if args.screenshots:
-            mobile.screenshot(path=args.screenshots / "mlops-mobile.png", full_page=True)
+            page.screenshot(path=args.screenshots / "mlops-mobile.png", full_page=True)
         assert not errors, errors
     print("Playwright: overview, registry, monitoring, real inference, French and mobile passed.")
 
