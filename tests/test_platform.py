@@ -204,4 +204,4 @@ def test_monitoring_distinguishes_controlled_drift_from_small_samples():
     assert measure(baseline, baseline, thresholds)["status"] == "within_thresholds"
     assert measure(baseline, [1, 2, 3], thresholds)["status"] == "insufficient_sample"
     shift = measure(baseline, list(range(200, 300)), thresholds)
-    assert shift["flagged"] and shift["wasserstein"] == 200
+    assert shift["flagged"] and shift["wasserstein"] == pytest.approx(200)
