@@ -53,7 +53,7 @@ const translations = {
     error: 'The service could not complete this request.', loading: 'Loading verified release evidence…',
     stage: 'Deployment history', signed: 'Artifact SHA-256', quality: 'Dataset quality',
     rollback: 'Rollback verified', service: 'Operating scope', public: 'Public inference and release evidence',
-    local: 'Airflow, MLflow, FastAPI and monitoring validated locally', backlog: 'SteelPricing connection and Azure deployment pending',
+    local: 'Airflow, MLflow, FastAPI and monitoring validated locally', backlog: 'SteelPricing candidate exchange verified. Azure deployment pending',
     private: 'Administrative controls are available on the self-hosted API.',
   },
   fr: {
@@ -75,7 +75,7 @@ const translations = {
     error: 'Le service n’a pas pu traiter la requête.', loading: 'Chargement des preuves de la version…',
     stage: 'Historique des déploiements', signed: 'SHA-256 de l’artefact', quality: 'Qualité des données',
     rollback: 'Rollback vérifié', service: 'Périmètre vérifié', public: 'Inférence publique et preuves de version',
-    local: 'Airflow, MLflow, FastAPI et monitoring validés en local', backlog: 'Connexion SteelPricing et déploiement Azure en attente',
+    local: 'Airflow, MLflow, FastAPI et monitoring validés en local', backlog: 'Échange des candidats SteelPricing vérifié. Déploiement Azure en attente',
     private: 'Les commandes d’administration sont disponibles sur l’API auto-hébergée.',
   },
 } as const
@@ -258,7 +258,7 @@ function App() {
               {inferenceError && <p role="alert">{copy.error}</p>}{prediction && <><div className="response"><strong>{format(prediction.forecast, language, 3)}</strong><small>{copy.points} · {prediction.month}</small></div><pre>{JSON.stringify(prediction, null, 2)}</pre></>}
             </section>
           </div>}
-          {tab === 'architecture' && <section className="card"><h2>{copy.service}</h2><ul className="scope-list"><li>{copy.public}</li><li>{copy.local}</li><li>{copy.backlog}</li></ul>
+          {tab === 'architecture' && <section className="card"><h2>{copy.service}</h2><p><a className="text-link" href="https://steelpricing-intelligence-studio.pages.dev">SteelPricing Intelligence Studio ↗</a></p><p><a className="text-link" href="https://github.com/Simo-Mesbahi/enterprise-mlops-control-platform/blob/main/evidence/steelpricing-integration.json">{language === "fr" ? "Preuves de l’intégration Airflow et MLflow" : "Airflow and MLflow integration evidence"}</a></p><ul className="scope-list"><li>{copy.public}</li><li>{copy.local}</li><li>{copy.backlog}</li></ul>
             <div className="table-scroll"><table><thead><tr><th>Service</th><th>Version</th></tr></thead><tbody>{Object.entries(evidence.services).map(([name, version]) => <tr key={name}><td>{name}</td><td>{version}</td></tr>)}</tbody></table></div>
             <p><a className="text-link" href={repository + '/blob/main/docs/ARCHITECTURE.md'}>{copy.nav[5]} <span aria-hidden="true">↗</span></a></p>
           </section>}

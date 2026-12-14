@@ -26,6 +26,9 @@ from starlette.responses import FileResponse, JSONResponse
 from .common import config_root, read_json, require_slug
 from .contracts import Contract, ModelId, PredictRequest
 from .registry import Catalog, CatalogError
+from .steelpricing import SteelInput
+from .steelpricing import score as score_steelpricing
+from .steelpricing import verify_bundle as verify_steelpricing_bundle
 
 ROLES = {"viewer", "reviewer", "operator", "administrator", "monitor"}
 MAX_REQUEST_BYTES = 32_768
@@ -173,6 +176,55 @@ def create_app(root: Path | None = None, credentials: Path | None = None) -> Fas
 
         return permitted
 
+    def enforce_budget(caller: Principal, rows: int) -> None:
+        minute = int(time.monotonic() / 60)
+        with rate_lock:
+            window, used = budgets.get(caller.identity, (minute, 0))
+            used = used if window == minute else 0
+            if used + rows > requests_per_min:
+                failures.labels("rate_limit").inc()
+                raise HTTPException(
+                    429, "Prediction budget exhausted", headers={"Retry-After": "60"}
+                )
+            budgets[caller.identity] = (minute, used + rows)
+
+    steelpricing_path = os.getenv("MLOPS_STEELPRICING_BUNDLE")
+    if steelpricing_path:
+        _, steelpricing_candidates = verify_steelpricing_bundle(
+            Path(steelpricing_path), os.environ["MLOPS_STEELPRICING_SHA256"]
+        )
+
+        @app.post("/v1/candidates/steelpricing/{model_id}/predict")
+        def predict_steelpricing(
+            model_id: ModelId,
+            body: SteelInput,
+            caller: Annotated[
+                Principal, Depends(restrict("reviewer", "operator", "administrator"))
+            ],
+        ):
+            enforce_budget(caller, 1)
+            candidate = steelpricing_candidates.get(model_id)
+            if candidate is None:
+                raise HTTPException(404, "Candidate not found")
+            if not admission.acquire(blocking=False):
+                raise HTTPException(503, "Prediction capacity reached")
+            try:
+                with latency.time():
+                    result = score_steelpricing(candidate, body.values)
+                predictions.labels("steelpricing_candidate").inc()
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            finally:
+                admission.release()
+            manifest = candidate.entry.manifest
+            return {
+                "model_id": model_id,
+                "model_version": manifest.model_version,
+                "artifact_sha256": manifest.artifact_sha256,
+                "approval_status": manifest.approval_status,
+                "result": result,
+            }
+
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
         response = await call_next(request)
@@ -234,16 +286,7 @@ def create_app(root: Path | None = None, credentials: Path | None = None) -> Fas
     ):
         if body.version is not None and caller.role not in {"operator", "administrator"}:
             raise HTTPException(403, "Explicit version selection requires operator access")
-        minute = int(time.monotonic() / 60)
-        with rate_lock:
-            window, used = budgets.get(caller.identity, (minute, 0))
-            used = used if window == minute else 0
-            if used + len(body.observations) > requests_per_min:
-                failures.labels("rate_limit").inc()
-                raise HTTPException(
-                    429, "Prediction budget exhausted", headers={"Retry-After": "60"}
-                )
-            budgets[caller.identity] = (minute, used + len(body.observations))
+        enforce_budget(caller, len(body.observations))
         if not admission.acquire(blocking=False):
             failures.labels("concurrency").inc()
             raise HTTPException(503, "Prediction capacity reached", headers={"Retry-After": "1"})

@@ -42,6 +42,18 @@ jobs:
       - name: Run actual Airflow, MLflow, drift, retraining and rollback
         run: |
           uv run --no-sync python scripts/prove.py --root .runtime/ci/control --evidence .runtime/ci/evidence --snapshot .runtime/ci/snapshot --commit "$GITHUB_SHA"
+      - name: Execute the SteelPricing exchange DAG
+        env:
+          AIRFLOW_HOME: .runtime/steelpricing/airflow
+          AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+          MLOPS_ROOT: .runtime/steelpricing
+          MLOPS_STEELPRICING_BUNDLE: tests/fixtures/steelpricing-bundle.json
+          MLOPS_STEELPRICING_SHA256: "83662421ea864745126f00dd18349d940541e7da24125394b1e8ab15333a8797"
+        run: |
+          export AIRFLOW_HOME="$PWD/$AIRFLOW_HOME"
+          export AIRFLOW__CORE__DAGS_FOLDER="$PWD/dags"
+          uv run --no-sync airflow db migrate
+          uv run --no-sync airflow dags test -f dags/steelpricing_exchange.py mlops_import_steelpricing
       - name: Scan Python dependencies
         run: |
           uvx --from pip-audit==2.10.1 pip-audit --disable-pip --no-deps --progress-spinner off -r requirements-serving.txt

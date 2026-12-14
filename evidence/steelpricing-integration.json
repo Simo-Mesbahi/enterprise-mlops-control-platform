@@ -1,0 +1,34 @@
+{
+  "browser_python_parity": {
+    "absolute_tolerance": 1e-08,
+    "verified_models": 5
+  },
+  "bundle_sha256": "83662421ea864745126f00dd18349d940541e7da24125394b1e8ab15333a8797",
+  "candidates": {
+    "customer-segmentation": {
+      "artifact_sha256": "653f3aa4ac89a6f47a42f15fad3c294380ffeb8d5d848f05d1336d48103e2516",
+      "run_id": "737061307b044ac98219aa3309f30058"
+    },
+    "demand-forecast": {
+      "artifact_sha256": "5ddd7444b217072887951b60eee42dee199af014a9dfd839835e704a58f720d5",
+      "run_id": "4d5dd41889c04f95992a059da6a94c8a"
+    },
+    "price-elasticity": {
+      "artifact_sha256": "bf266b4497d35e21c98b8980401709764db386e61064e5b55542255a99cc6054",
+      "run_id": "8d22b9c736ab4b53a17099e6729e006f"
+    },
+    "pricing-optimization": {
+      "artifact_sha256": "af68d63e7524f1a602cd841bddc57e973b49a780499665f76b28d90848cd9c7e",
+      "run_id": "3e25f421ea54459dbf906e403fa17bd6"
+    },
+    "quotation-acceptance": {
+      "artifact_sha256": "38150665b06c059bf1c0319ece17a3f3dd457d37194b16a52cbd00d4e801f29a",
+      "run_id": "803861c7ba674f8189447ab2fb928c7c"
+    }
+  },
+  "dag_id": "mlops_import_steelpricing",
+  "dag_run_id": "manual__2026-12-14T06:46:16.724609+00:00",
+  "dataset_sha256": "a5c8bc50cdce5b924abe68cce47d8db77529f23b83fd03dc56b5a9a550b35808",
+  "producer_commit": "9c6c0d10b01287f74a5ecb7780128ba8e9079736",
+  "workflow_status": "success"
+}
